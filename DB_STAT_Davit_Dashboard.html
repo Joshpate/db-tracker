@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dogger Bank — STAT & Davit Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f7f4;--white:#fff;--card:#fff;--border:#e8e5df;--border-light:#f0ede8;
+  --text:#1a1a1a;--text2:#5a5650;--text3:#8a857e;--text4:#b5b0a8;
+  --blue:#2563eb;--blue-light:#eff4ff;--blue-soft:#dbeafe;
+  --green:#16a34a;--green-light:#f0fdf4;--green-soft:#dcfce7;
+  --amber:#d97706;--amber-light:#fffbeb;--amber-soft:#fef3c7;
+  --red:#dc2626;--red-light:#fef2f2;--red-soft:#fecaca;
+  --purple:#7c3aed;--purple-light:#f5f3ff;
+  --shadow-sm:0 1px 2px rgba(0,0,0,0.04);--shadow:0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md:0 4px 6px rgba(0,0,0,0.05);--radius:12px
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;padding:24px 28px;min-height:100vh}
+.mono{font-family:'DM Mono',monospace}
+.header{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+.header-sub{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue);margin-bottom:4px}
+.header h1{font-size:28px;font-weight:700;letter-spacing:-.5px}
+.top-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{padding:6px 14px;font-size:11px;font-weight:600;letter-spacing:.3px;cursor:pointer;text-transform:uppercase;border:1px solid var(--border);border-radius:8px;background:var(--white);color:var(--text3);font-family:'DM Sans',sans-serif;transition:all .2s}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn-pdf{border:2px solid var(--purple);background:var(--purple-light);color:var(--purple);font-weight:700}
+.btn-pdf:hover{background:var(--purple);color:#fff}
+.btn-pdf:disabled{opacity:.5;cursor:wait}
+.btn-sync{border:2px solid var(--blue);background:var(--blue-light);color:var(--blue);font-weight:700}
+.farm-tabs{display:flex;gap:0;margin-bottom:20px;border-bottom:2px solid var(--border-light)}
+.farm-tab{padding:10px 28px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:none;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;font-family:'DM Sans',sans-serif}
+.farm-tab:hover{color:var(--blue)}
+.farm-tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.farm-page{display:none}.farm-page.active{display:block}
+.kpi-row{display:flex;gap:14px;margin-bottom:20px;flex-wrap:wrap}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;min-width:120px;flex:1;box-shadow:var(--shadow-sm)}
+.kpi-label{font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.kpi-value{font-size:30px;font-weight:700;line-height:1}
+.kpi-sub{font-size:11px;color:var(--text4);margin-top:5px;font-weight:500}
+.main-layout{display:flex;gap:18px;flex-wrap:wrap}
+.map-panel{flex:1 1 640px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow-sm)}
+.map-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.section-title{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3)}
+.map-controls{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.map-controls label{font-size:11px;color:var(--text3);cursor:pointer;display:inline-flex;align-items:center;gap:5px;margin-left:10px;font-weight:500}
+.map-controls input[type="checkbox"]{accent-color:var(--blue);width:14px;height:14px}
+.map-controls select{padding:5px 10px;font-size:11px;border:1px solid var(--border);border-radius:6px;background:var(--white);color:var(--text);font-family:'DM Sans',sans-serif;cursor:pointer;outline:none}
+.legend{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);font-weight:500}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+.map-svg-wrap{background:#fafaf7;border:1px solid var(--border-light);border-radius:10px;padding:8px;overflow:hidden}
+.side-panel{flex:0 0 290px;display:flex;flex-direction:column;gap:16px}
+.panel-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm)}
+.panel-title{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);margin-bottom:16px}
+.detail-name{font-size:20px;font-weight:700}
+.detail-meta{font-size:12px;color:var(--text3);margin-bottom:10px;font-weight:500}
+.placeholder{color:var(--text4);font-size:13px;line-height:1.7}
+.edit-field{margin-bottom:10px}
+.edit-field label{display:block;font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin-bottom:3px}
+.edit-field input{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--text);background:var(--white);outline:none;transition:border-color .2s;font-family:'DM Sans',sans-serif}
+.edit-field input[type=date]{font-family:'DM Mono',monospace}
+.edit-field input:focus{border-color:var(--blue)}
+.davit-row{display:flex;align-items:center;gap:8px;padding:7px 4px;cursor:pointer;border-radius:6px;transition:background .15s}
+.davit-row:hover{background:var(--blue-light)}
+.scope-check{width:18px;height:18px;border-radius:5px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s}
+.scope-check.checked{background:var(--green);border-color:var(--green)}
+.scope-check svg{width:11px;height:11px;opacity:0;transition:opacity .2s}.scope-check.checked svg{opacity:1}
+.davit-label{font-size:13px;color:var(--text2);font-weight:500}
+.save-btn{width:100%;padding:9px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;transition:background .2s;margin-top:6px}
+.save-btn:hover{background:#1d4ed8}
+.string-list{max-height:300px;overflow-y:auto}
+.string-row{margin-bottom:9px}
+.string-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.string-name{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--text)}
+.string-chip{width:10px;height:4px;border-radius:2px}
+.string-pct{font-size:11px;color:var(--text3);font-weight:500}
+.string-track{height:5px;background:var(--border-light);border-radius:3px;overflow:hidden}
+.string-fill{height:100%;border-radius:3px;transition:width .5s}
+.sync-badge{position:fixed;top:18px;right:18px;font-size:11px;font-weight:600;padding:6px 14px;border-radius:8px;opacity:0;transition:opacity .4s;pointer-events:none;z-index:999;box-shadow:var(--shadow)}
+.sync-badge.saving{opacity:1;background:var(--blue-light);border:1px solid var(--blue-soft);color:var(--blue)}
+.sync-badge.saved{opacity:1;background:var(--green-light);border:1px solid var(--green-soft);color:var(--green)}
+.sync-badge.error{opacity:1;background:var(--red-light);border:1px solid var(--red-soft);color:var(--red)}
+.sync-badge.loaded{opacity:1;background:var(--purple-light);border:1px solid #e9e5ff;color:var(--purple)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--green-light);border:1px solid var(--green-soft);color:var(--green);padding:10px 24px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;box-shadow:var(--shadow-md)}
+.toast.show{opacity:1}
+
+.modal-overlay.open{display:flex}
+
+
+
+
+
+
+
+svg text{pointer-events:none;user-select:none}
+.asset-marker{cursor:pointer}
+@media(max-width:900px){.side-panel{flex:1 1 100%}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-sub">Dogger Bank A · B · C — Offshore Wind</div>
+    <h1>STAT & Davit Tracker</h1>
+  </div>
+  <div class="top-controls">
+    <button class="btn btn-sync" onclick="loadFromBin()">↻ Refresh</button>
+    <button class="btn btn-pdf" id="pdfBtn">📋 Weekly Report</button>
+  </div>
+</div>
+
+<div class="farm-tabs">
+  <button class="farm-tab active" onclick="switchFarm('dba')">Dogger Bank A</button>
+  <button class="farm-tab" onclick="switchFarm('dbb')">Dogger Bank B</button>
+  <button class="farm-tab" onclick="switchFarm('dbc')">Dogger Bank C</button>
+</div>
+
+<div class="farm-page active" id="fp-dba">
+  <div class="kpi-row" id="kpi-dba"></div>
+  <div class="main-layout">
+    <div class="map-panel">
+      <div class="map-header">
+        <div class="section-title">Site Layout — Dogger Bank A</div>
+        <div class="map-controls">
+          <select id="mf-dba" onchange="renderMap('dba')">
+            <option value="overall">Colour: Overall</option>
+            <option value="stat">Colour: STAT Status</option>
+            <option value="davit">Colour: Davit</option>
+          </select>
+          <label><input type="checkbox" id="tl-dba" checked onchange="renderMap('dba')"> Labels</label>
+        </div>
+      </div>
+      <div class="legend" id="leg-dba"></div>
+      <div class="map-svg-wrap"><svg id="map-dba" viewBox="-20 -20 1620 1260" style="width:100%;height:auto;max-height:680px;display:block"></svg></div>
+    </div>
+    <div class="side-panel">
+      <div class="panel-card"><div class="panel-title">Asset Detail</div><div id="det-dba"><span class="placeholder">Click any turbine on the map to view and edit.</span></div></div>
+      <div class="panel-card"><div class="panel-title">STAT by String</div><div class="string-list" id="sl-dba"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="farm-page" id="fp-dbb">
+  <div class="kpi-row" id="kpi-dbb"></div>
+  <div class="main-layout">
+    <div class="map-panel">
+      <div class="map-header">
+        <div class="section-title">Site Layout — Dogger Bank B</div>
+        <div class="map-controls">
+          <select id="mf-dbb" onchange="renderMap('dbb')">
+            <option value="overall">Colour: Overall</option>
+            <option value="stat">Colour: STAT Status</option>
+            <option value="davit">Colour: Davit</option>
+          </select>
+          <label><input type="checkbox" id="tl-dbb" checked onchange="renderMap('dbb')"> Labels</label>
+        </div>
+      </div>
+      <div class="legend" id="leg-dbb"></div>
+      <div class="map-svg-wrap"><svg id="map-dbb" viewBox="-20 -20 1620 1260" style="width:100%;height:auto;max-height:680px;display:block"></svg></div>
+    </div>
+    <div class="side-panel">
+      <div class="panel-card"><div class="panel-title">Asset Detail</div><div id="det-dbb"><span class="placeholder">Click any turbine on the map to view and edit.</span></div></div>
+      <div class="panel-card"><div class="panel-title">STAT by String</div><div class="string-list" id="sl-dbb"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="farm-page" id="fp-dbc">
+  <div class="kpi-row" id="kpi-dbc"></div>
+  <div class="main-layout">
+    <div class="map-panel">
+      <div class="map-header">
+        <div class="section-title">Site Layout — Dogger Bank C</div>
+        <div class="map-controls">
+          <select id="mf-dbc" onchange="renderMap('dbc')">
+            <option value="overall">Colour: Overall</option>
+            <option value="stat">Colour: STAT Status</option>
+            <option value="davit">Colour: Davit</option>
+          </select>
+          <label><input type="checkbox" id="tl-dbc" checked onchange="renderMap('dbc')"> Labels</label>
+        </div>
+      </div>
+      <div class="legend" id="leg-dbc"></div>
+      <div class="map-svg-wrap"><svg id="map-dbc" viewBox="-20 -20 1620 1260" style="width:100%;height:auto;max-height:680px;display:block"></svg></div>
+    </div>
+    <div class="side-panel">
+      <div class="panel-card"><div class="panel-title">Asset Detail</div><div id="det-dbc"><span class="placeholder">Click any turbine on the map to view and edit.</span></div></div>
+      <div class="panel-card"><div class="panel-title">STAT by String</div><div class="string-list" id="sl-dbc"></div></div>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="sync-badge" id="syncBadge"></div>
+<div class="toast" id="toast"></div>
+
+<div class="sync-badge" id="syncBadge"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CHK=`<svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const TODAY=new Date().toISOString().split("T")[0];
+function fmtDate(iso){if(!iso)return"—";const[y,m,d]=iso.split("-");return`${d}/${m}/${y}`;}
+function addYear(iso){if(!iso)return null;const d=new Date(iso);d.setFullYear(d.getFullYear()+1);return d.toISOString().split("T")[0];}
+function statState(lastDate){
+  const exp=addYear(lastDate);
+  if(!exp)return"none";
+  const days=Math.round((new Date(exp)-new Date(TODAY))/864e5);
+  if(days<0)return"expired";
+  if(days<=30)return"soon";
+  return"ok";
+}
+const STATE_COL={ok:"#16a34a",soon:"#d97706",expired:"#dc2626",none:"#94a3b8"};
+const STATE_BG={ok:"#f0fdf4",soon:"#fffbeb",expired:"#fef2f2",none:"#f8fafc"};
+const STATE_BD={ok:"#dcfce7",soon:"#fef3c7",expired:"#fecaca",none:"#e2e8f0"};
+const STATE_LBL={ok:"STAT Current",soon:"Expiring ≤30d",expired:"STAT Expired",none:"No Date"};
+
+// ── REAL POSITIONS from UTM31N coordinates ──────────────────────────
+const POS={
+  dba:{"DAA06":[316.5,821.4],"DAA07":[226.2,745.7],"DAA08":[135.9,669.9],"DAB04":[552.1,907.3],"DAB05":[461.8,831.5],"DAB06":[371.6,755.8],"DAB07":[281.3,680.0],"DAB08":[191.0,604.3],"DAC01":[878.1,1068.9],"DAC02":[787.8,993.1],"DAC03":[697.5,917.4],"DAC04":[607.2,841.6],"DAC05":[516.9,765.9],"DAC06":[426.7,690.1],"DAC07":[336.4,614.4],"DAC08":[246.1,538.6],"DAD01":[933.2,1003.2],"DAD02":[842.9,927.5],"DAD03":[752.6,851.7],"DAD04":[662.3,776.0],"DAD05":[572.0,700.2],"DAD06":[481.8,624.5],"DAD07":[391.5,548.7],"DAE01":[988.3,937.6],"DAE02":[898.0,861.8],"DAE03":[807.7,786.1],"DAE04":[717.4,710.3],"DAF01":[1098.5,806.3],"DAG01":[1153.6,740.6],"DAG02":[1063.3,664.8],"DAG03":[973.0,589.1],"DAH01":[1208.7,674.9],"DAH02":[1118.4,599.2],"DAH03":[1028.1,523.4],"DAJ01":[1263.7,609.3],"DAJ02":[1173.5,533.5],"DAK01":[1318.8,543.6],"DAP01":[396.3,429.6],"DAP02":[454.3,429.3],"DAP03":[512.3,429.7],"DAP04":[570.4,430.2],"DAP05":[628.4,430.6],"DAP06":[686.4,431.0],"DAP07":[744.5,431.4],"DAP08":[802.5,431.9],"DAP09":[860.5,432.3],"DAP10":[918.6,432.7],"DAP11":[976.6,433.1],"DAP12":[1034.6,433.6],"DAP13":[1092.7,434.0],"DAP14":[1150.7,434.4],"DAP15":[1208.7,434.8],"DAP16":[1266.8,435.3],"DAP17":[1324.8,435.7],"DAP18":[1382.8,436.1],"DAP19":[1440.9,436.5],"DAP20":[1487.7,470.7],"DAP21":[1534.5,505.1],"DAP22":[1540.0,562.9],"DAP23":[1499.1,604.0],"DAP24":[1458.1,645.1],"DAP25":[1417.2,686.3],"DAP26":[1376.3,727.4],"DAP27":[1335.3,768.6],"DAP28":[1294.4,809.7],"DAP29":[1253.5,850.9],"DAP30":[1212.6,892.0],"DAP31":[1089.8,1015.4],"DAP32":[1048.8,1056.6],"DAP33":[1007.9,1097.7],"DAP34":[967.0,1138.9],"DAP35":[926.0,1180.0],"DAP36":[870.1,1164.4],"DAP37":[816.9,1141.3],"DAP38":[763.6,1118.2],"DAP39":[710.4,1095.1],"DAP40":[657.2,1072.1],"DAP41":[603.9,1049.0],"DAP42":[550.7,1025.9],"DAP43":[497.4,1002.8],"DAP44":[444.2,979.7],"DAP45":[390.9,956.6],"DAP46":[337.7,933.5],"DAP47":[284.4,910.5],"DAP48":[231.2,887.4],"DAP49":[178.0,864.3],"DAP50":[124.7,841.2],"DAP51":[71.5,818.1],"DAP52":[40.0,769.3],"DAP53":[41.4,711.3],"DAP54":[42.8,653.3],"DAP55":[44.1,595.3],"DAP56":[45.5,537.3],"DAP57":[48.1,429.0],"DAP58":[106.1,429.4],"DAOSP":[626.5,633.6]},
+  dbb:{"DBA02":[152.3,1009.8],"DBB02":[290.7,997.7],"DBB03":[232.0,871.7],"DBB04":[173.2,745.7],"DBC02":[429.2,985.6],"DBC03":[370.4,859.6],"DBC04":[311.7,733.6],"DBC05":[252.9,607.7],"DBD02":[567.7,973.5],"DBD03":[508.9,847.5],"DBD04":[450.2,721.6],"DBD05":[391.4,595.6],"DBD06":[332.6,469.6],"DBD07":[273.9,343.6],"DBE02":[706.2,961.4],"DBE03":[647.4,835.4],"DBE04":[588.6,709.5],"DBE06":[471.1,457.5],"DBE07":[412.3,331.5],"DBF01":[903.4,1075.3],"DBF02":[844.6,949.3],"DBF03":[785.9,823.3],"DBF04":[727.1,697.4],"DBF05":[668.3,571.4],"DBF06":[609.6,445.4],"DBF07":[550.8,319.4],"DBF08":[492.1,193.5],"DBG02":[983.1,937.2],"DBG03":[924.3,811.2],"DBG04":[865.6,685.3],"DBG05":[806.8,559.3],"DBG07":[689.3,307.4],"DBG08":[630.5,181.4],"DBH05":[945.3,547.2],"DBH06":[886.5,421.2],"DBH07":[827.8,295.3],"DBH08":[769.0,169.3],"DBJ07":[966.2,283.2],"DBJ08":[907.5,157.2],"DBP01":[968.2,40.0],"DBP02":[1083.5,40.0],"DBP03":[1083.5,101.7],"DBP04":[1083.5,163.4],"DBP06":[1083.5,286.7],"DBP07":[1083.5,348.4],"DBP08":[1083.5,410.1],"DBP10":[1083.5,533.5],"DBP11":[1083.5,595.1],"DBP12":[1083.5,656.8],"DBP13":[1083.5,718.5],"DBP14":[1083.5,780.2],"DBP15":[1083.5,841.9],"DBP16":[1083.5,903.6],"DBP17":[1083.5,965.2],"DBP18":[1083.5,1026.9],"DBP19":[1083.5,1088.6],"DBP20":[1083.5,1150.3],"DBP21":[1029.5,1180.0],"DBP22":[968.0,1175.6],"DBP23":[906.4,1171.2],"DBP24":[844.9,1166.8],"DBP25":[783.4,1162.4],"DBP26":[721.9,1158.0],"DBP27":[660.3,1153.6],"DBP28":[598.8,1149.2],"DBP29":[537.3,1144.8],"DBP30":[475.8,1140.4],"DBP31":[414.2,1136.0],"DBP32":[352.7,1131.6],"DBP33":[291.2,1127.2],"DBP34":[229.7,1122.8],"DBP35":[168.1,1118.4],"DBP36":[106.6,1114.0],"DBP37":[45.1,1109.6],"DBP38":[40.0,1048.1],"DBP39":[46.8,986.8],"DBP40":[53.5,925.5],"DBP41":[60.3,864.2],"DBP42":[67.0,802.9],"DBP43":[73.8,741.6],"DBP44":[80.6,680.3],"DBP45":[84.6,618.7],"DBP46":[91.8,557.5],"DBP47":[99.1,496.2],"DBP48":[106.3,434.9],"DBP49":[113.5,373.7],"DBP50":[120.7,312.4],"DBP51":[127.9,251.2],"DBP52":[135.1,189.9],"DBP53":[181.6,149.4],"DBP54":[243.0,143.3],"DBP55":[303.6,131.5],"DBP56":[362.4,113.1],"DBP57":[421.3,94.6],"DBP60":[598.1,40.0],"DBOSP":[529.9,583.5]},
+  dbc:{"DCA01":[182.1,988.7],"DCB01":[382.1,1008.8],"DCB02":[317.2,931.6],"DCB03":[252.3,854.3],"DCB04":[187.3,777.1],"DCC01":[611.4,1016.6],"DCC02":[546.4,939.3],"DCC03":[481.5,862.1],"DCC04":[416.6,784.8],"DCC05":[351.6,707.6],"DCC06":[286.7,630.3],"DCC07":[221.7,553.1],"DCD01":[841.2,1025.0],"DCD02":[776.3,947.8],"DCD03":[711.3,870.5],"DCD04":[646.4,793.2],"DCD06":[516.5,638.7],"DCD07":[451.5,561.5],"DCD08":[386.6,484.2],"DCD09":[321.7,407.0],"DCD10":[256.7,329.7],"DCD11":[191.8,252.4],"DCE01":[1070.8,1032.7],"DCE02":[1005.9,955.4],"DCE03":[940.9,878.2],"DCE04":[876.0,800.9],"DCE05":[811.0,723.7],"DCE06":[746.1,646.4],"DCE07":[681.2,569.1],"DCE09":[551.3,414.6],"DCE10":[486.3,337.4],"DCE11":[421.4,260.1],"DCE12":[356.4,182.8],"DCF01":[1300.9,1040.6],"DCF02":[1236.0,963.3],"DCF03":[1171.1,886.1],"DCF04":[1106.1,808.8],"DCF05":[1041.2,731.5],"DCF06":[976.2,654.3],"DCF07":[911.3,577.0],"DCF08":[846.3,499.8],"DCF09":[781.4,422.5],"DCF10":[716.5,345.2],"DCF11":[651.5,268.0],"DCF12":[586.6,190.7],"DCP01":[1148.3,581.5],"DCP02":[1213.2,658.7],"DCP03":[1278.1,736.0],"DCP04":[1343.1,813.3],"DCP05":[1408.0,890.5],"DCP06":[1473.0,967.8],"DCP07":[1537.9,1045.0],"DCP08":[1539.7,1180.0],"DCP09":[1449.8,1177.9],"DCP10":[1357.2,1175.8],"DCP11":[1264.6,1173.7],"DCP12":[1171.9,1171.6],"DCP13":[1079.3,1169.4],"DCP14":[986.6,1167.4],"DCP15":[894.0,1165.2],"DCP16":[801.4,1163.1],"DCP17":[708.7,1161.0],"DCP18":[616.1,1158.9],"DCP19":[523.5,1156.7],"DCP20":[430.8,1154.7],"DCP21":[338.2,1152.5],"DCP22":[245.5,1150.4],"DCP23":[152.9,1148.3],"DCP24":[60.3,1146.2],"DCP25":[40.0,1055.8],"DCP26":[40.0,963.1],"DCP27":[40.0,870.5],"DCP28":[40.0,777.8],"DCP29":[40.0,685.1],"DCP30":[40.0,592.5],"DCP31":[40.0,499.8],"DCP32":[40.0,407.1],"DCP33":[40.0,314.5],"DCP34":[40.0,221.8],"DCP35":[40.0,129.2],"DCP36":[65.3,40.0],"DCP37":[157.9,40.0],"DCP38":[250.6,40.0],"DCP39":[343.3,40.0],"DCP40":[435.9,40.0],"DCP41":[528.6,40.0],"DCP47":[1083.3,504.2],"DCOSP":[581.4,716.0]}
+};
+
+// Turbine lists per farm (OSP excluded)
+const TURBINES={
+  dba:Object.keys(POS.dba).filter(k=>!k.includes("OSP")),
+  dbb:Object.keys(POS.dbb).filter(k=>!k.includes("OSP")),
+  dbc:Object.keys(POS.dbc).filter(k=>!k.includes("OSP"))
+};
+
+// String groupings — derived from WTG IDs (letter after prefix = string)
+function getStringLetter(id){
+  // e.g. DAA06 -> A, DAP01 -> P, DBC03 -> C, DBP10 -> P, DCA01 -> A, DCP01 -> P
+  const m=id.match(/^D[ABC]([A-Z])/);
+  return m?m[1]:id[2];
+}
+
+const STRING_COLS={A:"#dc2626",B:"#ea580c",C:"#ca8a04",D:"#65a30d",E:"#16a34a",F:"#0d9488",G:"#0891b2",H:"#2563eb",J:"#4f46e5",K:"#7c3aed",L:"#9333ea",M:"#c026d3",N:"#db2777",P:"#e11d48",Q:"#be123c",R:"#f97316",S:"#f59e0b"};
+function strCol(s){return STRING_COLS[s]||"#94a3b8";}
+
+// ── DATA MODEL ──────────────────────────────────────────────────────
+let db={dba:{},dbb:{},dbc:{}};
+let selected={dba:null,dbb:null,dbc:null};
+let activeFarm="dba";
+
+let saveTimeout=null;
+let pendingDavit={};
+
+function initDB(){
+  ["dba","dbb","dbc"].forEach(fk=>{
+    TURBINES[fk].forEach(id=>{
+      if(!db[fk][id])db[fk][id]={lastDate:"",expiry:"",nextDue:"",company:"",davit:false,notes:""};
+    });
+  });
+}
+
+// ── FIREBASE SYNC ──────────────────────────────────────────────────
+function loadConfig(){}
+function badge(cls,msg){const b=document.getElementById("syncBadge");b.className="sync-badge "+cls;b.textContent=msg;if(cls!=="saving")setTimeout(()=>{b.className="sync-badge";},2800);}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.className="toast show";setTimeout(()=>t.className="toast",3000);}
+
+
+}
+
+
+    badge("loaded","✓ Synced");renderAll();
+  }catch(e){badge("error","Load failed");}
+}
+
+
+// ── SETTINGS ────────────────────────────────────────────────────────
+
+
+
+
+// ── FARM TABS ────────────────────────────────────────────────────────
+function switchFarm(fk){
+  activeFarm=fk;
+  document.querySelectorAll(".farm-tab").forEach((t,i)=>t.classList.toggle("active",["dba","dbb","dbc"][i]===fk));
+  document.querySelectorAll(".farm-page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("fp-"+fk).classList.add("active");
+  renderFarm(fk);
+}
+
+// ── KPI ─────────────────────────────────────────────────────────────
+function renderKPI(fk){
+  const ids=TURBINES[fk];
+  let ok=0,soon=0,exp=0,none=0,davit=0;
+  ids.forEach(id=>{const r=db[fk][id]||{};const st=statState(r.lastDate);if(st==="ok")ok++;else if(st==="soon")soon++;else if(st==="expired")exp++;else none++;if(r.davit)davit++;});
+  const total=ids.length;
+  document.getElementById("kpi-"+fk).innerHTML=`
+    <div class="kpi"><div class="kpi-label">Turbines</div><div class="kpi-value">${total}</div></div>
+    <div class="kpi"><div class="kpi-label">STAT Current</div><div class="kpi-value" style="color:#16a34a">${ok}</div><div class="kpi-sub">${Math.round(ok/total*100)}% of farm</div></div>
+    <div class="kpi"><div class="kpi-label">Expiring ≤30d</div><div class="kpi-value" style="color:#d97706">${soon}</div></div>
+    <div class="kpi"><div class="kpi-label">STAT Expired</div><div class="kpi-value" style="color:#dc2626">${exp}</div></div>
+    <div class="kpi"><div class="kpi-label">No Date</div><div class="kpi-value" style="color:#94a3b8">${none}</div></div>
+    <div class="kpi"><div class="kpi-label">Davit Commissioned</div><div class="kpi-value" style="color:#2563eb">${davit}</div><div class="kpi-sub">of ${total}</div></div>`;
+}
+
+// ── MAP ──────────────────────────────────────────────────────────────
+function markerCol(fk,id,mode){
+  const r=db[fk][id]||{};
+  if(mode==="davit")return r.davit?"#16a34a":"#94a3b8";
+  const st=statState(r.lastDate);
+  if(mode==="stat")return STATE_COL[st];
+  if(st==="expired")return"#dc2626";
+  if(st==="soon")return"#d97706";
+  if(st==="ok"&&r.davit)return"#16a34a";
+  if(st==="ok")return"#2563eb";
+  return"#94a3b8";
+}
+
+function renderLegend(fk){
+  const mode=document.getElementById("mf-"+fk).value;
+  let items=[];
+  if(mode==="davit"){items=[{col:"#16a34a",lbl:"Commissioned"},{col:"#94a3b8",lbl:"Not Commissioned"}];}
+  else if(mode==="stat"){items=[{col:"#16a34a",lbl:"Current"},{col:"#d97706",lbl:"Expiring ≤30d"},{col:"#dc2626",lbl:"Expired"},{col:"#94a3b8",lbl:"No Date"}];}
+  else{items=[{col:"#16a34a",lbl:"STAT OK + Davit"},{col:"#2563eb",lbl:"STAT OK"},{col:"#d97706",lbl:"Expiring ≤30d"},{col:"#dc2626",lbl:"Expired"},{col:"#94a3b8",lbl:"No Date"}];}
+  document.getElementById("leg-"+fk).innerHTML=items.map(i=>`<div class="legend-item"><div class="legend-dot" style="background:${i.col}"></div>${i.lbl}</div>`).join("");
+}
+
+function renderMap(fk){
+  const pos=POS[fk];
+  const mode=document.getElementById("mf-"+fk).value;
+  const showLabels=document.getElementById("tl-"+fk).checked;
+  const sel=selected[fk];
+  renderLegend(fk);
+
+  // Cable lines between perimeter turbines (P-string sequential)
+  // Draw thin lines between consecutive positions in the P-string
+  const pTurbs=TURBINES[fk].filter(id=>id.match(/D[ABC]P\d+/)).sort((a,b)=>{
+    const na=parseInt(a.replace(/\D/g,""));const nb=parseInt(b.replace(/\D/g,""));return na-nb;
+  });
+
+  let cables="";
+  // Connect interior strings diagonally
+  const allIds=TURBINES[fk];
+  // Draw subtle grid lines for context
+  for(let i=0;i<pTurbs.length-1;i++){
+    const p1=pos[pTurbs[i]],p2=pos[pTurbs[i+1]];
+    if(p1&&p2){
+      const dist=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);
+      if(dist<120)cables+=`<line x1="${p1[0]}" y1="${p1[1]}" x2="${p2[0]}" y2="${p2[1]}" stroke="#d0cdc7" stroke-width="0.8" opacity="0.6"/>`;
+    }
+  }
+
+  // Turbine markers
+  let markers="";
+  TURBINES[fk].forEach(id=>{
+    const p=pos[id];if(!p)return;
+    const [x,y]=p;
+    const col=markerCol(fk,id,mode);
+    const isSel=sel===id;
+    const r=db[fk][id]||{};
+    const exp=addYear(r.lastDate)||r.expiry||"";
+    const st=statState(r.lastDate);
+    const days=exp?Math.round((new Date(exp)-new Date(TODAY))/864e5):null;
+    const shortId=id.replace(/^D[ABC]/,"");
+    const titleText=`${id}\nSTAT: ${fmtDate(r.lastDate)} → ${fmtDate(exp)}\nDavit: ${r.davit?"✓ Yes":"—"}`;
+    markers+=`<g class="asset-marker" onclick="selectAsset('${fk}','${id}')">
+      <title>${titleText}</title>
+      <circle cx="${x}" cy="${y}" r="${isSel?11:7.5}" fill="${col}" stroke="${isSel?"#1a1a1a":"rgba(255,255,255,0.9)"}" stroke-width="${isSel?2.5:1.5}" opacity="0.93"/>
+      ${isSel?`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="${col}" stroke-width="1.5" opacity="0.4"/>`:""}
+      ${showLabels?`<text x="${x}" y="${y+19}" text-anchor="middle" font-size="8.5" fill="#5a5650" font-family="DM Sans,sans-serif" font-weight="500">${shortId}</text>`:""}
+    </g>`;
+  });
+
+  // OSP marker
+  const ospKey=Object.keys(pos).find(k=>k.includes("OSP"));
+  let ospMark="";
+  if(ospKey){const[ox,oy]=pos[ospKey];ospMark=`<g><rect x="${ox-20}" y="${oy-9}" width="40" height="18" rx="5" fill="#1a1a1a" opacity="0.82"/><text x="${ox}" y="${oy+5}" text-anchor="middle" font-size="9.5" fill="white" font-family="DM Sans,sans-serif" font-weight="700">OSP</text></g>`;}
+
+  document.getElementById("map-"+fk).innerHTML=cables+ospMark+markers;
+}
+
+// ── ASSET DETAIL ─────────────────────────────────────────────────────
+function selectAsset(fk,id){selected[fk]=id;renderMap(fk);renderDetail(fk);}
+
+function renderDetail(fk){
+  const el=document.getElementById("det-"+fk);
+  const id=selected[fk];
+  if(!id){el.innerHTML='<span class="placeholder">Click any turbine on the map to view and edit.</span>';return;}
+  const r=db[fk][id]||{};
+  const st=statState(r.lastDate);
+  const exp=addYear(r.lastDate)||r.expiry||"";
+  const days=exp?Math.round((new Date(exp)-new Date(TODAY))/864e5):null;
+  const daysStr=days===null?"":days<0?` · ${Math.abs(days)}d overdue`:days<=30?` · ${days}d left`:"";
+  const davitPending=pendingDavit[fk+"_"+id];
+  const davitState=davitPending!==undefined?davitPending:r.davit;
+
+  el.innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <div style="width:13px;height:13px;border-radius:50%;background:${STATE_COL[st]};border:2px solid white;box-shadow:0 0 0 1px ${STATE_COL[st]}44;flex-shrink:0"></div>
+      <span class="detail-name">${id}</span>
+    </div>
+    <div class="detail-meta">String ${getStringLetter(id)} · ${{dba:"Dogger Bank A",dbb:"Dogger Bank B",dbc:"Dogger Bank C"}[fk]}</div>
+    <div style="font-size:11px;font-weight:700;color:${STATE_COL[st]};background:${STATE_BG[st]};border:1px solid ${STATE_BD[st]};border-radius:6px;padding:5px 10px;margin-bottom:12px;display:inline-block">${STATE_LBL[st]}${exp?" · "+fmtDate(exp):""}${daysStr}</div>
+    <div class="edit-field"><label>Last Inspection Date</label><input type="date" id="ef-last" value="${r.lastDate||""}" onchange="autoExpiry('${fk}')"></div>
+    <div class="edit-field"><label>Expiry Date</label><input type="date" id="ef-exp" value="${r.expiry||exp||""}"></div>
+    <div class="edit-field"><label>Next Due Date</label><input type="date" id="ef-next" value="${r.nextDue||""}"></div>
+    <div class="edit-field"><label>Inspection Company</label><input type="text" id="ef-co" value="${r.company||""}" placeholder="e.g. Bureau Veritas"></div>
+    <div class="edit-field"><label>Notes</label><input type="text" id="ef-notes" value="${r.notes||""}" placeholder="Optional"></div>
+    <div class="davit-row" onclick="toggleDavit('${fk}','${id}')">
+      <div class="scope-check ${davitState?"checked":""}" id="dchk">${CHK}</div>
+      <span class="davit-label">Davit Commissioned</span>
+    </div>
+    <button class="save-btn" onclick="saveAsset('${fk}','${id}')">Save & Sync</button>`;
+}
+
+function autoExpiry(fk){
+  const last=document.getElementById("ef-last")?.value;
+  const expField=document.getElementById("ef-exp");
+  if(last&&expField){expField.value=addYear(last)||"";}
+  // Refresh the status badge
+  if(selected[fk])renderDetail(fk);
+}
+
+function toggleDavit(fk,id){
+  const key=fk+"_"+id;
+  const cur=pendingDavit[key]!==undefined?pendingDavit[key]:(db[fk][id]||{}).davit||false;
+  pendingDavit[key]=!cur;
+  const chk=document.getElementById("dchk");
+  if(chk)chk.classList.toggle("checked",pendingDavit[key]);
+}
+
+function saveAsset(fk,id){
+  if(!db[fk][id])db[fk][id]={};
+  const r=db[fk][id];
+  r.lastDate=document.getElementById("ef-last")?.value||"";
+  r.expiry=document.getElementById("ef-exp")?.value||"";
+  r.nextDue=document.getElementById("ef-next")?.value||"";
+  r.company=document.getElementById("ef-co")?.value||"";
+  r.notes=document.getElementById("ef-notes")?.value||"";
+  const key=fk+"_"+id;
+  r.davit=pendingDavit[key]!==undefined?pendingDavit[key]:r.davit;
+  delete pendingDavit[key];
+  if(!r.expiry&&r.lastDate)r.expiry=addYear(r.lastDate)||"";
+  renderFarm(fk);
+  debouncedSave(fk,id);
+  toast(`✓ ${id} saved`);
+}
+
+// ── STRING PROGRESS ───────────────────────────────────────────────────
+function renderStringProgress(fk){
+  const groups={};
+  TURBINES[fk].forEach(id=>{
+    const s=getStringLetter(id);
+    if(!groups[s])groups[s]=[];
+    groups[s].push(id);
+  });
+  const html=Object.entries(groups).sort((a,b)=>a[0].localeCompare(b[0])).map(([s,ids])=>{
+    const ok=ids.filter(id=>statState((db[fk][id]||{}).lastDate)==="ok").length;
+    const p=Math.round(ok/ids.length*100);
+    const col=strCol(s);
+    return`<div class="string-row">
+      <div class="string-header"><div class="string-name"><div class="string-chip" style="background:${col}"></div>String ${s}</div><span class="string-pct">${ok}/${ids.length} (${p}%)</span></div>
+      <div class="string-track"><div class="string-fill" style="width:${p}%;background:${ok===ids.length?"#16a34a":ok>0?"#d97706":"#e2e8f0"}"></div></div>
+    </div>`;
+  }).join("");
+  document.getElementById("sl-"+fk).innerHTML=html;
+}
+
+// ── PDF WEEKLY REPORT ─────────────────────────────────────────────────
+function getWeekNum(){const d=new Date();d.setUTCDate(d.getUTCDate()+4-(d.getUTCDay()||7));const y=new Date(Date.UTC(d.getUTCFullYear(),0,1));return Math.ceil((((d-y)/86400000)+1)/7);}
+
+document.getElementById("pdfBtn").addEventListener("click",async function(){
+  const btn=this;btn.textContent="Generating…";btn.disabled=true;
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4"});
+    const week=getWeekNum();
+    const dateStr=new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
+    const PW=297,PH=210;
+    const FARMS=[
+      {fk:"dba",name:"Dogger Bank A"},
+      {fk:"dbb",name:"Dogger Bank B"},
+      {fk:"dbc",name:"Dogger Bank C"}
+    ];
+
+    let firstPage=true;
+    for(const {fk,name} of FARMS){
+      const ids=TURBINES[fk];
+      const rows=ids.map(id=>{
+        const r=db[fk][id]||{};
+        const st=statState(r.lastDate);
+        const exp=addYear(r.lastDate)||r.expiry||"";
+        return{id,r,st,exp};
+      });
+      const ok=rows.filter(x=>x.st==="ok").length;
+      const soon=rows.filter(x=>x.st==="soon").length;
+      const expired=rows.filter(x=>x.st==="expired").length;
+      const none=rows.filter(x=>x.st==="none").length;
+      const davit=rows.filter(x=>x.r.davit).length;
+      const total=ids.length;
+
+      if(!firstPage)doc.addPage();firstPage=false;
+
+      // Header
+      doc.setFillColor(37,99,235);doc.rect(0,0,PW,16,"F");
+      doc.setTextColor(255,255,255);doc.setFontSize(13);doc.setFont(undefined,"bold");
+      doc.text(`${name} — STAT & Davit Weekly Report`,10,10.5);
+      doc.setFontSize(9);doc.setFont(undefined,"normal");
+      doc.text(`Week ${week} | ${dateStr}`,PW-10,10.5,"right");
+
+      // KPI boxes
+      const kpis=[
+        {label:"Turbines",val:total,col:[30,30,30]},
+        {label:"STAT Current",val:ok,col:[22,163,74]},
+        {label:"Expiring ≤30d",val:soon,col:[217,119,6]},
+        {label:"Expired",val:expired,col:[220,38,38]},
+        {label:"No Date",val:none,col:[148,163,184]},
+        {label:"Davit Comm.",val:`${davit}/${total}`,col:[37,99,235]},
+      ];
+      const kw=43,kh=18,ky=19,kgap=4;
+      kpis.forEach((k,i)=>{
+        const kx=10+i*(kw+kgap);
+        doc.setFillColor(248,247,244);doc.setDrawColor(232,229,223);doc.roundedRect(kx,ky,kw,kh,2,2,"FD");
+        doc.setFontSize(7);doc.setFont(undefined,"normal");doc.setTextColor(138,133,126);
+        doc.text(k.label,kx+kw/2,ky+5.5,"center");
+        doc.setFontSize(14);doc.setFont(undefined,"bold");doc.setTextColor(...k.col);
+        doc.text(String(k.val),kx+kw/2,ky+13,"center");
+      });
+
+      // Table
+      doc.autoTable({
+        startY:40,
+        head:[["WT ID","String","Last Inspection","Expiry Date","Next Due","STAT Status","Inspection Co.","Davit","Notes"]],
+        body:rows.map(x=>[
+          x.id,
+          getStringLetter(x.id),
+          fmtDate(x.r.lastDate),
+          fmtDate(x.exp),
+          fmtDate(x.r.nextDue),
+          {ok:"Current",soon:"Expiring ≤30d",expired:"Expired",none:"No Date"}[x.st],
+          x.r.company||"—",
+          x.r.davit?"✓ Yes":"No",
+          x.r.notes||""
+        ]),
+        theme:"grid",
+        headStyles:{fillColor:[22,27,34],textColor:[138,133,126],fontSize:7,fontStyle:"bold"},
+        bodyStyles:{fontSize:7.5,textColor:[40,40,40]},
+        alternateRowStyles:{fillColor:[250,249,246]},
+        didParseCell:(data)=>{
+          if(data.section==="body"){
+            if(data.column.index===5){
+              const v=data.cell.raw;
+              if(v==="Expired")data.cell.styles.textColor=[220,38,38];
+              else if(v==="Expiring ≤30d")data.cell.styles.textColor=[217,119,6];
+              else if(v==="Current")data.cell.styles.textColor=[22,163,74];
+            }
+            if(data.column.index===7&&data.cell.raw==="✓ Yes")data.cell.styles.textColor=[22,163,74];
+          }
+        },
+        margin:{left:10,right:10},
+        columnStyles:{0:{cellWidth:28},1:{cellWidth:14},2:{cellWidth:30},3:{cellWidth:28},4:{cellWidth:28},5:{cellWidth:30},6:{cellWidth:32},7:{cellWidth:18},8:{cellWidth:"auto"}},
+      });
+
+      // Footer
+      const pageCount=doc.internal.getNumberOfPages();
+      doc.setFontSize(7.5);doc.setFont(undefined,"normal");doc.setTextColor(181,176,168);
+      doc.text(`Dogger Bank STAT & Davit Tracker · ${name} · Week ${week} ${new Date().getFullYear()}`,10,PH-5);
+      doc.text(`Page ${doc.internal.getCurrentPageInfo().pageNumber} of ${pageCount}`,PW-10,PH-5,"right");
+    }
+
+    doc.save(`DB_STAT_Davit_Weekly_W${week}_${new Date().getFullYear()}.pdf`);
+    toast("✓ Weekly report downloaded");
+  }catch(e){console.error(e);toast("PDF generation failed");}
+  btn.textContent="📋 Weekly Report";btn.disabled=false;
+});
+
+// ── RENDER ───────────────────────────────────────────────────────────
+function renderFarm(fk){renderKPI(fk);renderMap(fk);renderDetail(fk);renderStringProgress(fk);}
+function renderAll(){["dba","dbb","dbc"].forEach(renderFarm);}
+
+// ── BOOT ────────────────────────────────────────────────────────────
+
+// ── FIREBASE ─────────────────────────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyC0z_AnTq8hhaVYDv3MzP4N6snRGj9BJJE",
+  authDomain: "db-stat-tracker-c02f4.firebaseapp.com",
+  projectId: "db-stat-tracker-c02f4",
+  storageBucket: "db-stat-tracker-c02f4.firebasestorage.app",
+  messagingSenderId: "588741409736",
+  appId: "1:588741409736:web:8bff180f8f4ebf1cc55efd"
+};
+firebase.initializeApp(firebaseConfig);
+const db_fs = firebase.firestore();
+
+// Save a single turbine — concurrent saves by different reps never collide
+async function saveTurbineDoc(fk, id) {
+  const r = db[fk][id] || {};
+  badge("saving", "Saving…");
+  try {
+    await db_fs.collection("turbines").doc(fk + "_" + id).set({
+      lastDate:  r.lastDate  || "",
+      expiry:    r.expiry    || "",
+      nextDue:   r.nextDue   || "",
+      company:   r.company   || "",
+      davit:     r.davit     || false,
+      notes:     r.notes     || "",
+      updatedAt: new Date().toISOString()
+    });
+    badge("saved", "✓ Saved");
+  } catch(e) {
+    console.error("Save error:", e);
+    badge("error", "Save failed");
+  }
+}
+
+function debouncedSave(fk, id) { saveTurbineDoc(fk, id); }
+
+// Load all turbine docs from Firestore on open
+async function loadFromBin() {
+  badge("saving", "Loading…");
+  try {
+    const snap = await db_fs.collection("turbines").get();
+    snap.forEach(docSnap => {
+      const raw = docSnap.id;          // e.g. "dba_DAA06"
+      const under = raw.indexOf("_");
+      const fk = raw.slice(0, under);
+      const turbId = raw.slice(under + 1);
+      if (db[fk] && db[fk][turbId] !== undefined) {
+        Object.assign(db[fk][turbId], docSnap.data());
+      }
+    });
+    badge("loaded", "✓ Synced");
+  } catch(e) {
+    console.error("Load error:", e);
+    badge("error", "Load failed — check connection");
+  }
+  renderAll();
+}
+
+// Real-time listener — updates any open dashboard live when a rep saves
+function startLiveListener() {
+  db_fs.collection("turbines").onSnapshot(snapshot => {
+    let changed = false;
+    snapshot.docChanges().forEach(change => {
+      if (change.type === "modified" || change.type === "added") {
+        const raw = change.doc.id;
+        const under = raw.indexOf("_");
+        const fk = raw.slice(0, under);
+        const turbId = raw.slice(under + 1);
+        if (db[fk] && db[fk][turbId] !== undefined) {
+          Object.assign(db[fk][turbId], change.doc.data());
+          changed = true;
+        }
+      }
+    });
+    if (changed) {
+      renderFarm(activeFarm);
+      const b = document.getElementById("syncBadge");
+      b.className = "sync-badge loaded";
+      b.textContent = "↻ Live update";
+      setTimeout(() => { b.className = "sync-badge"; }, 2500);
+    }
+  }, err => console.warn("Listener error:", err));
+}
+
+// ── BOOT ─────────────────────────────────────────────────────────
+// 1. Init local data structure
+// 2. Render immediately with empty data (so map shows turbine positions)
+// 3. Load from Firestore and re-render with real data
+// 4. Start live listener
+(function boot() {
+  initDB();
+  renderAll();          // immediate render — shows map with grey dots
+  loadFromBin().then(() => startLiveListener());
+})();
+
+</script>
+</body>
+</html>
